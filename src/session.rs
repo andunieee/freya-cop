@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use freya_hypereffect::{ClientHost, HyperHost};
 use hypereffect::{Map, Metadata, Value, client::ResolvedTree, message::encode_line};
 
-use crate::{CopUri, Link, LinkEvent, connect, new_session_id};
+use crate::{CopUri, EndpointFuture, Link, LinkEvent, connect, connect_from, new_session_id};
 
 /// An `invoice` the server asks the client to pay.
 #[derive(Clone, Debug, PartialEq)]
@@ -85,19 +85,35 @@ pub struct CopSession {
 impl CopSession {
     /// Open a flow to `uri`. `session` names an earlier flow to reopen, with `force_resume`, so
     /// the server resumes it or closes with [`SESSION_NOT_FOUND`]; `None` starts a new one. `key`
-    /// is the iroh identity to present, `None` for a fresh one.
+    /// is the iroh identity to present (see [`connect`]).
     pub fn open(
         runtime: &tokio::runtime::Handle,
         uri: CopUri,
         session: Option<String>,
-        key: Option<[u8; 32]>,
+        key: [u8; 32],
     ) -> Self {
+        let link = connect(runtime, &uri, key);
+        Self::with_link(uri, session, link)
+    }
+
+    /// [`CopSession::open`] from `endpoint`, which the caller owns and keeps open: the server
+    /// sees its identity.
+    pub fn open_from(
+        runtime: &tokio::runtime::Handle,
+        uri: CopUri,
+        session: Option<String>,
+        endpoint: EndpointFuture,
+    ) -> Self {
+        let link = connect_from(runtime, &uri, endpoint);
+        Self::with_link(uri, session, link)
+    }
+
+    fn with_link(uri: CopUri, session: Option<String>, link: Link) -> Self {
         let resume = session.as_deref().is_some_and(|s| !s.is_empty());
         let session = match session {
             Some(session) if !session.is_empty() => session,
             _ => new_session_id(),
         };
-        let link = connect(runtime, &uri, key);
         let hello = hello(&uri, &session, resume);
         let mut host = ClientHost::with_hello(link.sender(), &hello);
 
@@ -355,7 +371,7 @@ mod tests {
             .build()
             .unwrap();
         let uri = CopUri::parse(&format!("cop://{}", "0".repeat(64))).unwrap();
-        let mut session = CopSession::open(runtime.handle(), uri, None, None);
+        let mut session = CopSession::open(runtime.handle(), uri, None, [7; 32]);
         assert_eq!(session.metadata(), None);
 
         session.handle(LinkEvent::Data(b"signal {\"count\":1}\n".to_vec()));
@@ -386,7 +402,7 @@ mod tests {
             .build()
             .unwrap();
         let uri = CopUri::parse(&format!("cop://{}", "0".repeat(64))).unwrap();
-        let mut session = CopSession::open(runtime.handle(), uri, None, None);
+        let mut session = CopSession::open(runtime.handle(), uri, None, [7; 32]);
 
         session.handle(LinkEvent::Data(
             b"close {\"reason\":\"session_not_found\"}\n".to_vec(),

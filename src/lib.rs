@@ -29,7 +29,7 @@ mod view;
 mod web;
 
 pub use hypereffect::Value;
-pub use link::{Link, LinkEvent, connect};
+pub use link::{EndpointFuture, Link, LinkEvent, connect, connect_from};
 pub use session::{CopEvent, CopSession, InvoiceOffer, InvoiceRequest, Mode, SESSION_NOT_FOUND};
 pub use uri::{CopUri, UriError, new_session_id};
 pub use view::CopView;
