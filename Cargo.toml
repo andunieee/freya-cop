@@ -17,8 +17,8 @@ web = ["dep:reqwest"]
 
 [dependencies]
 freya = "0.6.0-alpha"
-freya-hypereffect = "0.2.2"
-hypereffect = "0.7.0"
+freya-hypereffect = "0.3.0"
+hypereffect = "0.8.0"
 async-channel = "2"
 base64 = "0.22"
 iroh = "1.0.3"
