@@ -79,11 +79,6 @@ impl CopUri {
             params,
         })
     }
-
-    /// The display name the URI suggests, until the server sends its metadata.
-    pub fn name(&self) -> Option<&str> {
-        self.params.get("name").map(String::as_str)
-    }
 }
 
 impl fmt::Display for CopUri {
@@ -154,7 +149,10 @@ mod tests {
         .unwrap();
         assert_eq!(uri.endpoint, ID);
         assert_eq!(uri.relay.as_deref(), Some("http://r.example"));
-        assert_eq!(uri.name(), Some("Luigi's Pizza"));
+        assert_eq!(
+            uri.params.get("name").map(String::as_str),
+            Some("Luigi's Pizza")
+        );
         // Every fragment parameter is forwarded, `session` included: the `hello`'s own
         // `session` is a separate member.
         assert_eq!(uri.params.get("session").map(String::as_str), Some("x"));

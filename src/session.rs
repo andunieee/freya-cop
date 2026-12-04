@@ -151,10 +151,9 @@ impl CopSession {
         &self.session
     }
 
-    /// What to show as the server's name: what it calls itself, else what the URI says.
+    /// What the server calls itself, `None` until its metadata says.
     pub fn name(&mut self) -> Option<String> {
-        let name = self.host.client().metadata().name.clone();
-        name.or_else(|| self.uri.name().map(str::to_owned))
+        self.host.client().metadata().name.clone()
     }
 
     /// The metadata the server sent, `None` until it sends some. A server may never send it.
